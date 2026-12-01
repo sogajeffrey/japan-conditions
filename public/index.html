@@ -73,6 +73,15 @@
     border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
   .chip:hover{background:var(--card2)}
   .chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  /* pinning — part of the portable pin block (see PIN_KEY in the script) */
+  .pin-btn{background:transparent;border:1px solid var(--line);border-radius:999px;
+    padding:2px 9px;font-size:13px;line-height:1.5;color:var(--ink3);flex:0 0 auto}
+  .pin-btn:hover{background:var(--card2);color:var(--ink)}
+  .pin-btn.on{color:var(--blue);border-color:var(--blue);background:rgba(255,143,163,.08)}
+  .pin-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;
+    border:1px solid var(--blue);border-radius:999px;padding:2px 8px;color:var(--blue);
+    background:rgba(255,143,163,.08);margin-top:8px}
+  .resort-side{display:flex;gap:6px;align-items:flex-start;flex:0 0 auto}
   /* weather */
   .wx-card{grid-column:1/-1}
   .wx-day{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:10px}
@@ -239,9 +248,11 @@ function resortCard(r, wx) {
   const statusNote = r.status === "unknown" && r.site
     ? `<p class="note">Live lift status unavailable — <a href="${esc(r.site)}" target="_blank" rel="noopener">check the resort site</a> for lifts &amp; snow depth.</p>`
     : (r.statusNote ? `<p class="note">${esc(r.statusNote)}</p>` : "");
+  const pinned = isResortPinned(r.name);
   return `<article class="card resort">
     <div class="resort-top"><h3><a href="${esc(r.site)}" target="_blank" rel="noopener">${esc(r.name)}</a></h3>
-    <span class="badge ${badge[0]}">${badge[1]}</span></div>
+    <span class="resort-side"><span class="badge ${badge[0]}">${badge[1]}</span><button type="button" class="pin-btn${pinned ? " on" : ""}" data-pin-resort="${esc(r.name)}" aria-pressed="${pinned}" title="${pinned ? "Unpin this resort" : "Pin this resort"}">📌</button></span></div>
+    ${pinned ? `<span class="pin-tag">📌 Pinned</span>` : ""}
     <div class="pass-badges">${region}${badges}</div>
     <div class="stats"><span>${lifts}</span><span>${runs}</span></div>
     ${snow ? `<div class="snowline">Snow: ${snow}</div>` : ""}
@@ -356,6 +367,54 @@ async function loadDirect() {
 /* ---------- region filter (single-select; "all" is the default) ---------- */
 let currentData = null;
 let activeRegion = "all";
+
+/* ===== Pinnable cards — PORTABLE BLOCK (resorts only) =====
+   Drop-in pinning for the conditions sites (Tahoe, Utah, Colorado,
+   Canada, Japan, Ice Coast). Integration points in this file:
+     1. CSS: the .pin-btn / .pin-tag / .resort-side rules
+        (in the <style> block, marked "pinning").
+     2. Card markup: resortCard() renders the pin button and the
+        "Pinned" tag (it calls isResortPinned).
+     3. Ordering: renderResorts() sorts pinned first.
+     4. Listeners: the delegated click handler at the end of the
+        script (attached once; cards re-render on every data load).
+   Pins are keyed by resort NAME, which is stable on every
+   conditions site. The only per-site value is PIN_KEY below:
+   localStorage is per-origin, so the same key name is safe on every
+   subdomain; keep the "<site>-pinned-v1" pattern or use one shared
+   name — either way there are no collisions.
+   Japan has NO roads section (no usable live road feed), so the road
+   half of the portable block (roads array, isRoadPinned,
+   toggleRoadPin, renderRoads sort, roads listener) is omitted here —
+   do not re-add it. */
+const PIN_KEY = "japan-pinned-v1";
+function readPins() {
+  try {
+    const raw = window.localStorage && localStorage.getItem(PIN_KEY);
+    if (!raw) return {resorts: []};
+    const p = JSON.parse(raw);
+    return {
+      resorts: Array.isArray(p && p.resorts) ? p.resorts.filter((x) => typeof x === "string") : [],
+    };
+  } catch (e) { return {resorts: []}; }
+}
+function writePins() {
+  try { if (window.localStorage) localStorage.setItem(PIN_KEY, JSON.stringify(pinned)); }
+  catch (e) { /* localStorage unavailable — pins work for this session only */ }
+}
+/* localStorage is deliberately used instead of cookies: pins are a pure
+   display preference and should not be sent to the server on every
+   request. If localStorage is unavailable (private mode, etc.),
+   readPins/writePins fail silently and pinning still works in-session. */
+let pinned = readPins();
+const isResortPinned = (name) => pinned.resorts.indexOf(name) !== -1;
+function toggleResortPin(name) {
+  const i = pinned.resorts.indexOf(name);
+  if (i === -1) pinned.resorts.push(name); else pinned.resorts.splice(i, 1);
+  writePins();
+  renderResorts();
+}
+
 const REGION_CHIPS = ["all", "hokkaido", "tohoku", "nagano", "niigata"];
 
 function regionCounts(resorts) {
@@ -414,8 +473,13 @@ function renderWeather() {
 
 function renderResorts() {
   const resorts = (currentData && currentData.resorts) || [];
-  const shown = activeRegion === "all" ? resorts
+  const shown = activeRegion === "all" ? resorts.slice()
     : resorts.filter((r) => r.region === activeRegion);
+  /* Pins float to the top but still respect the active region filter
+     (filtering happens above, so a pinned resort in another region
+     stays hidden, like any other card). Sort is stable: original
+     order is kept within the pinned and unpinned groups. */
+  shown.sort((a, b) => (isResortPinned(b.name) ? 1 : 0) - (isResortPinned(a.name) ? 1 : 0));
   $("resorts").innerHTML = shown.map((r) => resortCard(r, currentData.resortWx ? currentData.resortWx[r.name] : null)).join("");
 }
 
@@ -456,6 +520,13 @@ async function load() {
     }
   }
 }
+
+/* Pin toggles are delegated: cards are re-rendered on every data load,
+   so one listener per grid survives re-renders. */
+$("resorts").addEventListener("click", (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest("[data-pin-resort]") : null;
+  if (btn) toggleResortPin(btn.getAttribute("data-pin-resort"));
+});
 
 $("refresh").addEventListener("click", load);
 load();
