@@ -1,0 +1,25 @@
+# Japan Conditions — japan.jeffventures.org
+
+> Live Japan ski conditions: snow forecasts, weather, and resort links for Hokkaido to Niigata, at a glance. Part of the JeffVentures network.
+
+## What this site is
+
+A single-page dashboard of Japan ski conditions, covering 22 resorts across four regions — Hokkaido, Tohoku, Nagano, and Niigata — including Niseko United (Grand Hirafu, Hanazono, Niseko Village, Annupuri), Furano, Kiroro, Rusutsu, Appi Kogen, Zao Onsen, Hakuba Valley (Happo-One, Hakuba 47, Goryu, Iwatake, Tsugaike, Cortina), Nozawa Onsen, Shiga Kogen, Myoko Kogen, Gala Yuzawa, Naeba, and Kagura, plus Asahidake.
+
+- **Resorts**: snow forecast per resort (cm, with inches) for the next 3 days, lift and run totals, and Ikon / Epic pass badges. Ikon covers Niseko United, Furano, Appi, Zao, and Shiga Kogen; Epic covers Hakuba Valley and Rusutsu. There is no live lift-status feed for Japan resorts, so each resort name links to its official site for lifts, snow depth, and operating status. Visitors can pin favourite resorts to the top of the list.
+- **Weather & snow forecast**: today + the next 6 days for 10 places (Niseko, Furano, Kiroro, Appi, Hakuba, Nozawa, Myoko, Shiga Kogen, Zao, Yuzawa). Snow in cm (inches), temperatures in °C (°F), wind in km/h (mph), snow level, and day/night snowfall split. Headline snowfall is an Open-Meteo multi-model forecast (best match, GFS, ECMWF, ICON) with the model range; conditions and precipitation probability come from the Japan Meteorological Agency (JMA), the official Japanese forecast. A region filter narrows both sections at once.
+- **Data**: forecasts refresh every 5 minutes on the server. Sources: Open-Meteo, JMA, the official Ikon and Epic pass rosters, and the resorts' own published figures. Live data is served from `/api/conditions`.
+
+## Related JeffVentures sites
+
+- [JeffVentures home](https://jeffventures.org)
+- [JeffVentures videos](https://videos.jeffventures.org)
+- [JeffEats — food](https://jeffeats.jeffventures.org)
+- [Shows](https://shows.jeffventures.org)
+- [Parks](https://parks.jeffventures.org)
+- Ski conditions, same format, other regions:
+  - [Tahoe Conditions](https://tahoe.jeffventures.org)
+  - [Utah Conditions](https://utah.jeffventures.org)
+  - [Colorado Conditions](https://colorado.jeffventures.org)
+  - [Canada Conditions](https://canada.jeffventures.org)
+  - [Ice Coast Conditions](https://icecoast.jeffventures.org)
